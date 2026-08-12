@@ -39,6 +39,9 @@ Tarayıcıda `http://localhost:5173` adresini aç.
 
 ## Demo / Yayınlama
 
+**Canlı demo:** https://frontend-omega-lovat-0i6e3etpvf.vercel.app (Vercel)
+Yedek (Cloudflare Pages): https://ai-studio-7jz.pages.dev — *not: bazı ISP'ler `pages.dev` alanını DNS düzeyinde filtreler; böyle bir sorun yaşarsan Vercel adresini kullan.*
+
 Frontend tamamen statiktir; aşağıdaki ücretsiz platformlardan birine tek komutla yayınlayabilirsiniz. Hepsi **uykusuz** (sleep yok) ve sınırsız istek sunar:
 
 ```bash
