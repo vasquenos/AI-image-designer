@@ -1,0 +1,20 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+ai_database.db
+static/images/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Ortam
+.env
+.env.local
+*.log
+
+# Sistem
+.DS_Store
+Thumbs.db
