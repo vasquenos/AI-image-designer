@@ -77,7 +77,7 @@ function AIAssistant() {
       const reply = await generateReply(text, messagesRef.current, online);
 
       const msgId = Date.now() + 1;
-      setMessages((prev) => [...prev, { id: msgId, role: 'assistant', text: '', online: reply.online }]);
+      setMessages((prev) => [...prev, { id: msgId, role: 'assistant', text: '', online: reply.online, isPrompt: reply.isPrompt }]);
       setOrbState('writing');
 
       const stop = streamText(

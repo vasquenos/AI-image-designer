@@ -5,6 +5,7 @@
 // =====================================================================
 
 export const CATEGORIES = [
+  { id: 'emote', name: 'Emote / İkon', hint: 'Steam emote, uygulama ikonu, avatar, sticker' },
   { id: 'concept', name: 'Konsept Sanat', hint: 'Oyun/film ortamı, atmosferik sahne' },
   { id: 'product', name: 'Ürün Tasarımı', hint: 'Ürün, mockup, ürün fotoğrafı' },
   { id: 'logo', name: 'Logo / Marka', hint: 'Marka kimliği, amblem, monogram' },
@@ -59,6 +60,7 @@ export const LIGHTINGS = [
 ];
 
 export const CAMERAS = [
+  'Ön cephe (frontal)',
   'Geniş açı (wide angle)',
   'Portre (85mm)',
   'Makro / yakın çekim',
@@ -87,6 +89,8 @@ const STYLE_PROMPTS = {
 };
 
 const CATEGORY_FRAMES = {
+  emote:
+    'Small square emote icon design, game badge style, bold readable typography, crisp vector edges, centered composition, compact sticker-like layout, high impact at tiny sizes, transparent background',
   concept:
     'Epic concept art environment illustration, highly detailed world-building scene, cinematic atmosphere, professional concept art quality',
   product:
@@ -116,10 +120,11 @@ function pick(arr, value) {
 
 export function buildPrompt(categoryId, input) {
   const category = CATEGORIES.find((c) => c.id === categoryId) || CATEGORIES[0];
+  const isEmote = category.id === 'emote';
   const style = input.style || pick(STYLES);
-  const mood = input.mood || pick(MOODS);
-  const lighting = input.lighting || pick(LIGHTINGS);
-  const camera = input.camera || pick(CAMERAS);
+  const mood = input.mood || (isEmote ? 'Neşeli ve enerjik' : pick(MOODS));
+  const lighting = isEmote ? 'Yumuşak dağınık stüdyo ışığı' : input.lighting || pick(LIGHTINGS);
+  const camera = isEmote ? 'Ön cephe (frontal)' : input.camera || pick(CAMERAS);
 
   const styleEn = STYLE_PROMPTS[style] || STYLE_PROMPTS['Minimalist / Yalın'];
   const frame = CATEGORY_FRAMES[category.id];
@@ -180,39 +185,129 @@ const STYLE_DESCRIPTIONS = {
 };
 
 const HELP_TEXT =
-  'Bana Türkçe ya da İngilizce ne tasarlamak istediğini anlat (örn: "tasarım stüdyosu için bir logo", "siberpunk bir albüm kapağı", "kahve kutusu ambalajı"). Ben de sana \n1) sektöre uygun stil önerileri, \n2) renk paleti, \n3) hazır kullanabileceğin detaylı bir konsept promptu vereceğim. Ayrıca üstteki "Prompt Mimarı" panelinden kategori seçip kutuları doldurarak kendi promptunu da üretebilirsin.';
+  'Bana ne tasarlamak istediğini kısaca anlat (örn: "Steam emote, 10+ oyun rozeti", "minimal lüks kahve kutusu ambalajı", "siberpunk albüm kapağı"). Sana doğrudan kopyalamaya hazır bir konsept promptu çıkarırım. İstersen üstteki "Prompt Mimarı" panelinden kategori seçip kutuları doldurarak da üretebilirsin.';
+
+// ---- Kullanıcı anlatımını yapılandırılmış prompta çeviren sezgi motoru ----
+
+function detectCategory(text) {
+  const t = text.toLowerCase();
+  const map = [
+    [['emote', 'ikon', 'icon', 'avatar', 'sticker', 'emoji', 'rozet', 'rozetler', 'emote lar', 'emotelar'], 'emote'],
+    [['logo', 'marka', 'amblem', 'monogram'], 'logo'],
+    [['poster', 'afiş'], 'poster'],
+    [['karakter', 'portre'], 'character'],
+    [['ambalaj', 'kutu', 'etiket', 'kavanoz', 'şişe', 'paket'], 'packaging'],
+    [['kapak', 'albüm', 'kitap kapağı'], 'cover'],
+    [['ürün', 'mockup', 'cihaz'], 'product'],
+    [['ui', 'arayüz', 'dashboard', 'landing'], 'ui'],
+    [['instagram', 'sosyal medya', 'banner', 'gönderi'], 'social'],
+    [['illüstrasyon', 'çizim', 'resimleme'], 'illustration'],
+    [['sahne', 'ortam', 'dünya', 'konsept', 'oyun'], 'concept'],
+  ];
+  for (const [kws, id] of map) {
+    if (kws.some((k) => t.includes(k))) return id;
+  }
+  return 'concept';
+}
+
+function detectStyle(text) {
+  const t = text.toLowerCase();
+  const map = [
+    [['siberpunk', 'neon', 'holografik'], 'Siberpunk / Neon'],
+    [['fütüristik', 'sci-fi', 'gelecek'], 'Fütüristik / Sci-Fi'],
+    [['minimal', 'yalın', 'sade', 'göz alıcı'], 'Minimalist / Yalın'],
+    [['vintage', 'retro', 'nostaljik'], 'Vintage / Retro'],
+    [['gerçekçi', 'fotorealistik', 'fotoğraf'], 'Gerçekçi / Fotorealistik'],
+    [['izometrik'], 'İzometrik 3D'],
+    [['flat', 'düz'], 'Flat Design (Düz Tasarım)'],
+    [['yağlı boya'], 'Dijital Yağlı Boya'],
+    [['çizgi roman', 'grafik roman'], 'Çizgi Roman / Konsept Çizim'],
+    [['lo-fi', 'analog', 'film gren'], 'Lo-fi / Analog'],
+    [['pastel', 'yumuşak'], 'Pastel / Yumuşak'],
+    [['karanlık', 'melankolik', 'noir'], 'Karanlık / Melankolik'],
+    [['lüks', 'premium', 'altın', 'görkemli', 'şık'], 'Altın / Lüks / Premium'],
+    [['doğal', 'organik'], 'Doğal / Organik'],
+  ];
+  for (const [kws, name] of map) {
+    if (kws.some((k) => t.includes(k))) return name;
+  }
+  return '';
+}
+
+function detectMood(text) {
+  const t = text.toLowerCase();
+  const map = [
+    [['dramatik', 'güçlü', 'epik'], 'Dramatik ve güçlü'],
+    [['huzurlu', 'sakin'], 'Huzurlu ve sakin'],
+    [['gizemli', 'merak'], 'Gizemli ve merak uyandırıcı'],
+    [['neşeli', 'enerjik', 'eğlenceli'], 'Neşeli ve enerjik'],
+    [['soğuk', 'teknolojik'], 'Soğuk ve teknolojik'],
+    [['sıcak', 'davetkâr'], 'Sıcak ve davetkâr'],
+    [['lüks', 'zarif', 'premium'], 'Lüks ve zarif'],
+    [['rüya', 'soyut'], 'Rüya gibi ve soyut'],
+    [['iddialı', 'futuristik'], 'Fütüristik ve iddialı'],
+    [['nostaljik'], 'Melankolik ve nostaljik'],
+  ];
+  for (const [kws, name] of map) {
+    if (kws.some((k) => t.includes(k))) return name;
+  }
+  return '';
+}
+
+function extractSubject(raw) {
+  let s = raw.trim().replace(/[.!?]+$/, '');
+  const noise = [
+    'bana', 'bize', 'lütfen', 'bir', 'bu', 'şu', 'o',
+    'promptu', "prompt'u", 'promptun', 'prompt',
+    'oluşturacak', 'yapacak', 'üretecek', 'hazırlayacak', 'hazırla',
+    'yaz', 'üret', 'oluştur', 'tasarla', 'ver',
+    'istiyorum', 'istersem', 'için', 'olacak', 'olsun', 'şekilde',
+  ];
+  for (const w of noise) {
+    s = s.replace(new RegExp('(^|\\s)' + w + '(?=\\s|$)', 'gi'), ' ');
+  }
+  s = s.replace(/\s+/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1) || raw.trim();
+}
 
 export function localReply(userText, _history) {
   const t = userText.toLowerCase();
 
   if (/(merhaba|selam|hey|naber)/.test(t) && t.length < 30) {
-    return 'Merhaba! Ben tasarım konseptlerinde sana yardımcı olan yapay zeka asistanın. Ne tasarlamak istediğini söyle, sana stil önerisi, renk paleti ve hazır konsept promptu çıkarayım. 🎨';
+    return { text: 'Merhaba! Ben tasarım konseptlerinde sana yardımcı olan yapay zeka asistanın. Ne tasarlamak istediğini söyle, sana hazır konsept promptu çıkarayım. 🎨', isPrompt: false };
   }
 
   if (/(nasıl çalışırsın|ne yapabilirsin|yeteneğin|yardım)/.test(t)) {
-    return HELP_TEXT;
+    return { text: HELP_TEXT, isPrompt: false };
   }
 
   if (/(hangi stil|stil öner|tarz öner)/.test(t)) {
     const list = Object.entries(STYLE_DESCRIPTIONS)
       .map(([name, desc]) => `• ${name}: ${desc}`)
       .join('\n');
-    return `Projene göre popüler tasarım stilleri:\n\n${list}\n\nHangisini denemek istersin? Belirtirsen o stille detaylı bir prompt üretirim.`;
+    return { text: `Projene göre popüler tasarım stilleri:\n\n${list}\n\nHangisini denemek istersin? Belirtirsen o stille detaylı bir prompt üretirim.`, isPrompt: false };
   }
 
   if (/(renk|palet|renklendir)/.test(t) && /(öner|ne|hangi)/.test(t)) {
-    return 'İyi bir renk paleti şöyle kurgulanır: 1 ana renk (%60), 1 ikincil renk (%30), 1 vurgu rengi (%10). Örnek öneriler:\n\n• Fütüristik: koyu lacivert + camgöbeği + neon yeşili vurgu\n• Lüks: fildişi + antik altın + kömür siyahı\n• Doğal: krem + zeytin yeşili + pişmiş toprak\n• Enerjik: turuncu + sarı + lacivert kontrast\n\nKonunu söyle, sana özel palet çıkarayım.';
+    return { text: 'İyi bir renk paleti şöyle kurgulanır: 1 ana renk (%60), 1 ikincil renk (%30), 1 vurgu rengi (%10). Örnek öneriler:\n\n• Fütüristik: koyu lacivert + camgöbeği + neon yeşili vurgu\n• Lüks: fildişi + antik altın + kömür siyahı\n• Doğal: krem + zeytin yeşili + pişmiş toprak\n• Enerjik: turuncu + sarı + lacivert kontrast\n\nKonunu söyle, sana özel palet çıkarayım.', isPrompt: false };
   }
 
-  if (/(prompt|yaz|üret|oluştur|tasarla|fikir|konsept)/.test(t) || t.length > 15) {
-    return (
-      'Harika bir fikir! İşte senin için derlediğim konsept çerçevesi:\n\n' +
-      '1) Ana konu ve merkez öğe\n2) Stil dili (gerçekçi, minimal, siberpunk vb.)\n3) Renk paleti\n4) Işıklandırma ve atmosfer\n5) Kompozisyon ve kamera açısı\n\n' +
-      'Şimdi daha somut bir şey üretebilmem için bana şunları söyle: proje türü (logo/poster/karakter/ürün...), ana tema ve varsa ruh hali. Örneğin: "espresso kutusu ambalajı, minimal ve lüks his". Ya da üstteki Prompt Mimarı panelini kullanarak kategori seç ve kutuları doldur — saniyeler içinde kopyalamaya hazır, detaylı bir prompt al.'
-    );
+  if (/(prompt|yaz|üret|oluştur|tasarla|fikir|konsept|emote|ikon|logo|afiş|ambalaj|kapak|karakter|rozet)/.test(t) || t.length > 15) {
+    const subject = extractSubject(userText);
+    const input = {
+      subject,
+      style: detectStyle(userText),
+      mood: detectMood(userText),
+    };
+    if (/(artış|artarak|her.*daha|ilerle|aşama|seviye|bir öncekinden)/.test(t)) {
+      input.detail =
+        'her seviyede görsel zenginlik ve göz alıcılık kademeli olarak artmalı; bir sonraki her emote/öğe bir öncekinden daha etkileyici ve premium olmalı';
+    }
+    const result = buildPrompt(detectCategory(userText), input);
+    return { text: `Kategori: **${result.category}**\n\n${result.prompt}`, isPrompt: true };
   }
 
-  return HELP_TEXT;
+  return { text: HELP_TEXT, isPrompt: false };
 }
 
 // =====================================================================
@@ -251,10 +346,10 @@ export async function generateReply(userText, history, online) {
   if (online) {
     try {
       const reply = await onlineReply(userText, history);
-      return { text: reply, online: true };
+      return { text: reply, online: true, isPrompt: false };
     } catch {
-      return { text: localReply(userText, history), online: false };
+      return { ...localReply(userText, history), online: false };
     }
   }
-  return { text: localReply(userText, history), online: false };
+  return { ...localReply(userText, history), online: false };
 }
