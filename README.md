@@ -42,17 +42,25 @@ Tarayıcıda `http://localhost:5173` adresini aç.
 Frontend tamamen statiktir; aşağıdaki ücretsiz platformlardan birine tek komutla yayınlayabilirsiniz. Hepsi **uykusuz** (sleep yok) ve sınırsız istek sunar:
 
 ```bash
-# Vercel (önerilir - tamamen ücretsiz, uykusuz)
+# Cloudflare Pages (önerilir - ücretsiz, uykusuz, ücretsiz custom domain desteği)
+cd frontend
+npm run build
+npx wrangler login          # tarayıcıda bir kez giriş yap
+npx wrangler pages project create ai-studio --production-branch=main
+npx wrangler pages deploy dist --project-name=ai-studio
+
+# Alternatif: Vercel (ücretsiz, uykusuz)
 cd frontend
 npm i -g vercel
 vercel --prod
 
-# Alternatif 1: Cloudflare Pages (ücretsiz, sınırsız statik + custom domain)
-# Alternatif 2: Netlify (ücretsiz statik)
+# Alternatif: Netlify (ücretsiz statik)
 ```
 
 > Not: Demo'daki "Görsel Üret (Yerel)" ve "Koleksiyon" sekmeleri Python backend'i gerektirdiği için
-> statik demo'da devre dışıdır; backend yerel çalışırken aktif olurlar.
+> statik demo'da bilgilendirme gösterir; backend yerel çalışırken aktif olurlar.
+> AI Asistan'ın "Çevrimiçi AI" modu Pollinations (ücretsiz, anahtarsız) kullanır.
+> Arka plan kaldırma modeli (ONNX + WASM) tarayıcıda çalışır ve ilk kullanımda otomatik indirilir.
 
 ## Yerel Backend'i Kullanma (Opsiyonel)
 
